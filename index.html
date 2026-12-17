@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launchpad · Project Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f1535;--navy:#141b4d;--violet:#6c4cf1;--blue:#2f7bff;--cyan:#12c2e9;--pink:#f45fa0;--amber:#ffb020;--green:#17b26a;--red:#ee4b4b;--bg:#f2f4fb;--card:#fff;--mut:#6b7194;--line:#e4e7f4}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.hidden{display:none!important}
+/* login */
+#login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.hero{position:relative;background:radial-gradient(circle at 20% 20%,#6c4cf1 0,transparent 45%),radial-gradient(circle at 85% 80%,#12c2e9 0,transparent 40%),radial-gradient(circle at 80% 10%,#f45fa0 0,transparent 30%),var(--navy);color:#fff;padding:64px;display:flex;flex-direction:column;justify-content:center;gap:22px}
+.hero h1{font-size:clamp(2.2rem,4.5vw,3.6rem);font-weight:800;line-height:1.05;letter-spacing:-.03em;max-width:12ch}
+.hero p{max-width:42ch;color:#d7dcff;line-height:1.6}
+.pills{display:flex;gap:10px;flex-wrap:wrap}
+.pills span{background:#ffffff1f;border:1px solid #ffffff33;padding:8px 14px;border-radius:99px;font-size:.85rem;font-weight:600;backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--violet),var(--cyan));display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:0 6px 18px #6c4cf155}
+.loginbox{display:grid;place-items:center;padding:40px}
+.loginbox form{width:min(400px,100%);display:grid;gap:16px}
+.loginbox h2{font-size:1.7rem;letter-spacing:-.02em}
+.loginbox p.sub{color:var(--mut);margin-top:-8px}
+label{font-weight:600;font-size:.85rem;display:grid;gap:6px}
+input,select,textarea{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--violet);outline:none;box-shadow:0 0 0 4px #6c4cf122}
+.btn{border:0;cursor:pointer;border-radius:12px;padding:12px 20px;font-weight:700;background:linear-gradient(135deg,var(--violet),var(--blue));color:#fff;box-shadow:0 8px 20px #4a5cf033;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.btn.danger{background:linear-gradient(135deg,#ee4b4b,#f45fa0);box-shadow:none}
+.btn.sm{padding:7px 12px;font-size:.8rem;border-radius:9px}
+.err{color:var(--red);font-weight:600;font-size:.9rem;min-height:1.2em}
+.built{color:#b9c0ee;font-size:.78rem;font-weight:600;padding:6px 4px 0}.hero .built{position:absolute;left:32px;bottom:24px;padding:0;color:#d7dcff}
+/* app shell */
+#app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+aside{background:var(--navy);color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+aside .brand{padding:0 10px 22px}
+.nav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:#b9c0ee;background:none;border:0;cursor:pointer;font-weight:600;text-align:left;width:100%}
+.nav:hover{background:#ffffff12;color:#fff}
+.nav.on{background:linear-gradient(135deg,#6c4cf1,#2f7bff);color:#fff;box-shadow:0 8px 20px #2f7bff40}
+.me{margin-top:auto;background:#ffffff12;border-radius:14px;padding:14px;display:grid;gap:10px}
+.me b{display:block}.me small{color:#b9c0ee}
+main{padding:32px 40px;max-width:1300px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.top h2{font-size:1.7rem;letter-spacing:-.02em}.top p{color:var(--mut);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:28px}
+.stat{border-radius:18px;padding:22px;color:#fff;position:relative;overflow:hidden}
+.stat b{font-size:2.1rem;font-weight:800;display:block}.stat span{opacity:.9;font-weight:600;font-size:.9rem}
+.stat::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:#ffffff26}
+.s1{background:linear-gradient(135deg,#6c4cf1,#9a6bff)}.s2{background:linear-gradient(135deg,#2f7bff,#12c2e9)}.s3{background:linear-gradient(135deg,#17b26a,#5ddc9a)}.s4{background:linear-gradient(135deg,#f45fa0,#ffb020)}
+h3.sec{font-size:1.1rem;margin:8px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px;margin-bottom:28px}
+.card{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 6px 24px #1b24681a;border:1px solid var(--line);display:grid;gap:14px;border-top:4px solid var(--violet)}
+.card.client{border-top-color:var(--amber)}.card.done{border-top-color:var(--green)}
+.card h4{font-size:1.05rem}.card .cl{color:var(--mut);font-size:.88rem;margin-top:2px}
+.badge{display:inline-block;padding:4px 10px;border-radius:99px;font-size:.74rem;font-weight:700}
+.b-int{background:#ece8ff;color:#5a3cd8}.b-cli{background:#fff2d6;color:#a8700a}.b-ok{background:#d9f7e8;color:#0d7a48}.b-late{background:#fde2e2;color:#b42323}.b-prog{background:#dff0ff;color:#1b5fc4}
+.bar{height:10px;border-radius:99px;background:#e9ecf8;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--cyan))}
+.bar.ok i{background:linear-gradient(90deg,#17b26a,#5ddc9a)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem;color:var(--mut)}
+.avs{display:flex;flex-wrap:wrap;gap:6px}
+.av{display:inline-flex;align-items:center;gap:6px;background:#f2f4fb;border-radius:99px;padding:3px 10px 3px 3px;font-size:.78rem;font-weight:600}
+.av u{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.7rem;text-decoration:none;font-weight:700}
+.panel{background:#fff;border-radius:18px;border:1px solid var(--line);box-shadow:0 6px 24px #1b24681a;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:#f7f8fd;color:var(--mut);font-size:.8rem;font-weight:700}
+tr:last-child td{border-bottom:0}
+.tools{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}.tools input,.tools select{width:auto;min-width:220px}
+.empty{text-align:center;padding:48px 20px;color:var(--mut)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fgrid .full{grid-column:1/-1}
+.modal{position:fixed;inset:0;background:#0f1535aa;backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px;z-index:50;overflow:auto}
+.dlg{background:#fff;border-radius:22px;padding:28px;width:min(720px,100%);max-height:94vh;overflow:auto;display:grid;gap:18px}
+.dlg h3{font-size:1.35rem}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:#fff;padding:14px 20px;border-radius:14px;font-weight:600;z-index:99;box-shadow:0 10px 30px #0004}
+.pw{font-family:ui-monospace,monospace;background:#f2f4fb;padding:2px 8px;border-radius:6px}
+@media(max-width:900px){#login{grid-template-columns:1fr}.hero{padding:40px 28px}#app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}aside .brand{padding:0 10px 0 0}.me{margin:0;width:100%}main{padding:20px}.fgrid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <div class="hero">
+    <div class="brand"><div class="logo">L</div>Launchpad</div>
+    <h1>Every project, one live view.</h1>
+    <p>Track automations from kickoff to go-live. See who is working on what, how far along it is, and where it is hosted.</p>
+    <div class="pills"><span>Live progress</span><span>Team workspace</span><span>Full activity log</span></div>
+    <div class="built">Built by Improve Biz Solutions LLC</div>
+  </div>
+  <div class="loginbox">
+    <form id="lf">
+      <h2>Welcome back</h2>
+      <p class="sub">Log in with the name and access code your admin gave you.</p>
+      <label>Your name<input id="ln" autocomplete="username" required></label>
+      <label>Access code<input id="lc" type="password" autocomplete="current-password" required></label>
+      <div class="err" id="le"></div>
+      <button class="btn">Log in</button>
+    </form>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+  <aside>
+    <div class="brand"><div class="logo">L</div>Launchpad</div>
+    <button class="nav on" data-v="dash">Dashboard</button>
+    <button class="nav" data-v="projects">Project details</button>
+    <button class="nav admin" data-v="users">Team access</button>
+    <button class="nav admin" data-v="logs">Activity log</button>
+    <div class="me"><div><b id="meName"></b><small id="meRole"></small></div><button class="btn ghost sm" id="out">Log out</button></div>
+    <div class="built">Built by Improve Biz Solutions LLC</div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="modal" class="modal hidden"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+let me=null,code="",projects=[],view="dash",q="",ft="all";
+const COLORS=["#6c4cf1","#2f7bff","#12c2e9","#f45fa0","#ffb020","#17b26a","#ee4b4b"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col=n=>COLORS[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%COLORS.length];
+const fmt=d=>d?new Date(d+"T00:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"Not set";
+const today=()=>new Date().toISOString().slice(0,10);
+const late=p=>p.progress<100&&p.end&&p.end<today();
+
+async function api(action,extra={}){
+  const r=await fetch("/api",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,name:me?.name||$("#ln").value,code:code||$("#lc").value,...extra})});
+  const d=await r.json().catch(()=>({error:r.status===404?"Backend not found (404). The Netlify function was not deployed. Check that netlify/functions/api.mjs and package.json are in the repo root.":`Server error (${r.status}). Open Netlify > Logs > Functions for details.`}));
+  if(!r.ok){if(r.status===401&&me){logout();}throw new Error(d.error||"Something went wrong")}
+  return d;
+}
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2800)}
+
+$("#lf").onsubmit=async e=>{
+  e.preventDefault();$("#le").textContent="";
+  try{const d=await api("login");me=d.user;code=$("#lc").value;sessionStorage.setItem("lp",JSON.stringify({n:me.name,c:code}));start()}
+  catch(x){$("#le").textContent=x.message}
+};
+function logout(){me=null;code="";sessionStorage.removeItem("lp");$("#app").classList.add("hidden");$("#login").classList.remove("hidden");$("#lc").value=""}
+$("#out").onclick=logout;
+document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on",n===b));render()});
+
+async function start(){
+  $("#login").classList.add("hidden");$("#app").classList.remove("hidden");
+  $("#meName").textContent=me.name;$("#meRole").textContent=me.role==="admin"?"Administrator":"Team member";
+  document.querySelectorAll(".admin").forEach(n=>n.classList.toggle("hidden",me.role!=="admin"));
+  await load();render();
+}
+async function load(){try{projects=(await api("data")).projects}catch(x){toast(x.message)}}
+
+function render(){
+  if(view==="dash")return dash();
+  if(view==="projects")return list();
+  if(view==="users")return users();
+  if(view==="logs")return logs();
+}
+const avatars=m=>`<div class="avs">${(m||[]).map(n=>`<span class="av"><u style="background:${col(n)}">${esc(n[0].toUpperCase())}</u>${esc(n)}</span>`).join("")}</div>`;
+function pcard(p){
+  const done=p.progress>=100;
+  return `<div class="card ${p.type==="Client Automation"?"client":""} ${done?"done":""}">
+  <div class="row"><span class="badge ${p.type==="Client Automation"?"b-cli":"b-int"}">${esc(p.type)}</span>${done?'<span class="badge b-ok">Completed</span>':late(p)?'<span class="badge b-late">Past end date</span>':'<span class="badge b-prog">In progress</span>'}</div>
+  <div><h4>${esc(p.name)}</h4><div class="cl">Client: ${esc(p.client)}</div></div>
+  <div><div class="row"><span>Progress</span><b style="color:var(--ink)">${p.progress}%</b></div><div class="bar ${done?"ok":""}"><i style="width:${p.progress}%"></i></div></div>
+  <div class="row"><span>${fmt(p.start)} → ${fmt(p.end)}</span></div>
+  <div><div class="row" style="margin-bottom:6px"><span>Working on it</span></div>${avatars(p.members)}</div>
+  <button class="btn ghost sm" onclick="openForm('${p.id}')">Open and update</button></div>`;
+}
+function dash(){
+  const act=projects.filter(p=>p.progress<100),dn=projects.filter(p=>p.progress>=100);
+  const avg=projects.length?Math.round(projects.reduce((a,p)=>a+p.progress,0)/projects.length):0;
+  const ppl=new Set(act.flatMap(p=>p.members)).size;
+  $("#main").innerHTML=`<div class="top"><div><h2>Hello, ${esc(me.name)}</h2><p>Here is where every project stands today.</p></div><button class="btn" onclick="openForm()">New project</button></div>
+  <div class="stats"><div class="stat s1"><b>${act.length}</b><span>Projects in progress</span></div><div class="stat s2"><b>${ppl}</b><span>People working now</span></div><div class="stat s3"><b>${dn.length}</b><span>Completed</span></div><div class="stat s4"><b>${avg}%</b><span>Average progress</span></div></div>
+  <h3 class="sec">In progress</h3>${act.length?`<div class="grid">${act.map(pcard).join("")}</div>`:`<div class="panel empty">No projects in progress yet. Click New project to add the first one.</div>`}
+  ${dn.length?`<h3 class="sec" style="margin-top:28px">Completed</h3><div class="grid">${dn.map(pcard).join("")}</div>`:""}`;
+}
+function list(){
+  const rows=projects.filter(p=>(ft==="all"||p.type===ft)&&(p.name+p.client+p.members.join(" ")).toLowerCase().includes(q.toLowerCase()));
+  $("#main").innerHTML=`<div class="top"><div><h2>Project details</h2><p>The shared project database. Open any project to update it.</p></div><button class="btn" onclick="openForm()">New project</button></div>
+  <div class="tools"><input id="sq" placeholder="Search project, client or person" value="${esc(q)}"><select id="sf"><option value="all">All types</option><option ${ft==="Internal Automation"?"selected":""}>Internal Automation</option><option ${ft==="Client Automation"?"selected":""}>Client Automation</option></select></div>
+  <div class="panel"><table><thead><tr><th>Project</th><th>Client</th><th>Type</th><th>Team</th><th>Dates</th><th>Progress</th><th>Last update</th><th></th></tr></thead><tbody>
+  ${rows.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.client)}</td><td><span class="badge ${p.type==="Client Automation"?"b-cli":"b-int"}">${esc(p.type)}</span></td><td>${esc(p.members.join(", "))}</td><td>${fmt(p.start)}<br><small>to ${fmt(p.end)}</small></td><td style="min-width:130px"><b>${p.progress}%</b><div class="bar ${p.progress>=100?"ok":""}"><i style="width:${p.progress}%"></i></div></td><td><small>${esc(p.updatedBy)}<br>${new Date(p.updatedAt).toLocaleDateString()}</small></td><td style="white-space:nowrap"><button class="btn ghost sm" onclick="openForm('${p.id}')">Open</button> ${me.role==="admin"?`<button class="btn danger sm" onclick="del('${p.id}')">Delete</button>`:""}</td></tr>`).join("")||`<tr><td colspan="8" class="empty">No projects match.</td></tr>`}
+  </tbody></table></div>`;
+  $("#sq").oninput=e=>{q=e.target.value;list();$("#sq").focus();$("#sq").setSelectionRange(q.length,q.length)};
+  $("#sf").onchange=e=>{ft=e.target.value;list()};
+}
+function openForm(id){
+  const p=projects.find(x=>x.id===id)||{progress:0,type:"Internal Automation",start:today(),members:[me.name]};
+  $("#modal").innerHTML=`<form class="dlg" id="pf"><h3>${id?"Update project":"New project"}</h3>
+  <div class="fgrid">
+  <label>Updater name<input value="${esc(me.name)}" readonly></label>
+  <label>Project name<input name="name" value="${esc(p.name)}" required></label>
+  <label>Client name<input name="client" value="${esc(p.client)}" required></label>
+  <label>Automation type<select name="type"><option ${p.type==="Internal Automation"?"selected":""}>Internal Automation</option><option ${p.type==="Client Automation"?"selected":""}>Client Automation</option></select></label>
+  <label>Project start date<input type="date" name="start" value="${esc(p.start)}" required></label>
+  <label>Tentative end date<input type="date" name="end" value="${esc(p.end)}" required></label>
+  <label class="full">Progress: <span id="pv">${p.progress}</span>%<input type="range" name="progress" min="0" max="100" step="5" value="${p.progress}" oninput="pv.textContent=this.value"></label>
+  <label>Project online date<input type="date" name="onlineDate" value="${esc(p.onlineDate)}"></label>
+  <label>Hosting link<input name="link" placeholder="https://" value="${esc(p.link)}"></label>
+  <label class="full">Project admin credentials${me.role==="admin"?"":" (only the admin can view these)"}<textarea name="credentials" rows="2" placeholder="${me.role==="admin"?"Admin username and password for the live project":(p.hasCredentials?"Credentials are saved and hidden. Type here only to replace them.":"Type the admin username and password. Only the admin can view them after saving.")}">${esc(p.credentials)}</textarea></label>
+  <label class="full">Team members (comma separated)<input name="members" value="${esc((p.members||[]).join(", "))}"></label>
+  <label class="full">Notes<textarea name="notes" rows="2">${esc(p.notes)}</textarea></label>
+  </div>
+  ${p.link?`<div class="row"><span>Live site:</span><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link)}</a></div>`:""}
+  <div class="err" id="pe"></div>
+  <div class="acts"><button type="button" class="btn ghost" onclick="closeM()">Cancel</button><button class="btn">Save project</button></div></form>`;
+  $("#modal").classList.remove("hidden");
+  $("#pf").onsubmit=async e=>{
+    e.preventDefault();
+    const o=Object.fromEntries(new FormData(e.target));if(id)o.id=id;
+    try{await api("save",{project:o});closeM();await load();render();toast("Project saved")}catch(x){$("#pe").textContent=x.message}
+  };
+}
+function closeM(){$("#modal").classList.add("hidden")}
+async function del(id){
+  const p=projects.find(x=>x.id===id);
+  if(!confirm(`Delete "${p.name}" permanently?`))return;
+  try{await api("delete",{id});await load();render();toast("Project deleted")}catch(x){toast(x.message)}
+}
+async function users(){
+  $("#main").innerHTML=`<div class="top"><div><h2>Team access</h2><p>Add people with a name and access code. Adding an existing name resets their code.</p></div></div>
+  <form class="panel" id="uf" style="padding:22px;display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:20px"><label style="flex:1;min-width:180px">Name<input id="un" required></label><label style="flex:1;min-width:180px">Access code<input id="uc" required minlength="4"></label><button class="btn">Add user</button></form>
+  <div class="panel" id="ul"><div class="empty">Loading…</div></div>`;
+  $("#uf").onsubmit=async e=>{e.preventDefault();try{await api("addUser",{newName:$("#un").value,newCode:$("#uc").value});toast("User saved");users()}catch(x){toast(x.message)}};
+  try{const d=(await api("users")).users;
+    $("#ul").innerHTML=d.length?`<table><thead><tr><th>Name</th><th>Added</th><th></th></tr></thead><tbody>${d.map(u=>`<tr><td><span class="av"><u style="background:${col(u.name)}">${esc(u.name[0].toUpperCase())}</u>${esc(u.name)}</span></td><td>${new Date(u.createdAt).toLocaleDateString()}</td><td><button class="btn danger sm" onclick="rmUser('${esc(u.name).replace(/'/g,"\\'")}')">Remove</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No team members yet. Add the first one above.</div>`}catch(x){toast(x.message)}
+}
+async function rmUser(n){if(!confirm(`Remove ${n}?`))return;try{await api("removeUser",{targetName:n});users()}catch(x){toast(x.message)}}
+async function logs(){
+  $("#main").innerHTML=`<div class="top"><div><h2>Activity log</h2><p>Every login, project change and access change, newest first.</p></div><button class="btn ghost" onclick="logs()">Refresh</button></div><div class="panel" id="ll"><div class="empty">Loading…</div></div>`;
+  try{const d=(await api("logs")).logs;
+    const tag=a=>/DELETE|REMOVED|FAILED/.test(a)?"b-late":/CREATED|ADDED/.test(a)?"b-ok":/LOGIN$/.test(a)?"b-prog":"b-int";
+    $("#ll").innerHTML=`<table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr></thead><tbody>${d.map(l=>`<tr><td style="white-space:nowrap">${new Date(l.t).toLocaleString()}</td><td>${esc(l.user)}</td><td><span class="badge ${tag(l.action)}">${esc(l.action.replace(/_/g," ").toLowerCase())}</span></td><td>${esc(l.detail)}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">No activity yet.</td></tr>'}</tbody></table>`}catch(x){toast(x.message)}
+}
+(async()=>{const s=sessionStorage.getItem("lp");if(s){const {n,c}=JSON.parse(s);try{$("#ln").value=n;$("#lc").value=c;const d=await api("login");me=d.user;code=c;start()}catch{logout()}}})();
+</script>
+</body>
+</html>
