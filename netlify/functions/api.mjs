@@ -3,10 +3,16 @@ import { createHash, randomUUID } from "node:crypto";
 
 export const config = { path: "/api" };
 
+const STAGES = ["Planning", "Developing", "Automation", "Testing", "Deployment"];
+const STAGE_STATUS = ["todo", "active", "done"];
+const STAGE_LABEL = { todo: "Not started", active: "In progress", done: "Done" };
+
 const sha = (s) => createHash("sha256").update("tracker::" + s).digest("hex");
 const json = (d, s = 200) =>
   new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json" } });
 const str = (v, n = 500) => String(v ?? "").trim().slice(0, n);
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const adminName = () => process.env.ADMIN_NAME || "Admin";
 
 async function writeLog(st, user, action, detail = "") {
   const t = Date.now();
@@ -15,11 +21,13 @@ async function writeLog(st, user, action, detail = "") {
 
 async function auth(st, name, code) {
   if (!name || !code) return null;
-  const an = process.env.ADMIN_NAME || "Admin";
+  const an = adminName();
   const ac = process.env.ADMIN_CODE || "admin123";
   if (name.toLowerCase() === an.toLowerCase() && code === ac) return { name: an, role: "admin" };
   const u = await st.get(`users/${name.toLowerCase()}`, { type: "json" });
-  if (u && u.hash === sha(code)) return { name: u.name, role: "user" };
+  if (!u) return null;
+  // Newer users store the code itself (so the admin can view it); older users only have a hash.
+  if ((u.code && u.code === code) || (!u.code && u.hash === sha(code))) return { name: u.name, role: "user" };
   return null;
 }
 
@@ -27,6 +35,20 @@ async function listAll(st, prefix) {
   const { blobs } = await st.list({ prefix });
   const items = await Promise.all(blobs.map((b) => st.get(b.key, { type: "json" })));
   return items.filter(Boolean);
+}
+
+// Normalise the 5 stages. Accepts {Planning:"done"} or {Planning:{status:"done"}}.
+// Remembers who changed each stage and on what date.
+function cleanStages(input, old = {}, who) {
+  const out = {};
+  for (const s of STAGES) {
+    const raw = input?.[s];
+    const v = raw && typeof raw === "object" ? raw.status : raw;
+    const status = STAGE_STATUS.includes(v) ? v : "todo";
+    const prev = old?.[s] || { status: "todo" };
+    out[s] = status === prev.status ? { ...prev, status } : { status, on: todayISO(), by: who };
+  }
+  return out;
 }
 
 async function handler(req) {
@@ -81,9 +103,15 @@ async function handler(req) {
         const old = await st.get(`projects/${p.id}`, { type: "json" });
         if (!old) return json({ error: "Project not found." }, 404);
         if (!isAdmin && !clean.credentials) clean.credentials = old.credentials || "";
+        clean.stages = cleanStages(p.stages ?? old.stages, old.stages, user.name);
         const changes = [];
         for (const k of Object.keys(clean)) {
-          if (JSON.stringify(old[k]) !== JSON.stringify(clean[k])) {
+          if (k === "stages") {
+            for (const s of STAGES) {
+              const a = old.stages?.[s]?.status || "todo", c = clean.stages[s].status;
+              if (a !== c) changes.push(`${s}: ${STAGE_LABEL[a]} → ${STAGE_LABEL[c]}`);
+            }
+          } else if (JSON.stringify(old[k]) !== JSON.stringify(clean[k])) {
             if (k === "progress") changes.push(`progress ${old.progress}% → ${clean.progress}%`);
             else if (k === "credentials") changes.push("credentials updated");
             else changes.push(`${k} updated`);
@@ -94,6 +122,7 @@ async function handler(req) {
         await writeLog(st, user.name, "PROJECT_UPDATED", `${clean.name}: ${changes.join(", ") || "no changes"}`);
         return json({ project: view(next) });
       }
+      clean.stages = cleanStages(p.stages, {}, user.name);
       const id = randomUUID();
       const next = { id, ...clean, createdAt: now, createdBy: user.name, updatedAt: now, updatedBy: user.name };
       await st.setJSON(`projects/${id}`, next);
@@ -112,7 +141,9 @@ async function handler(req) {
 
     case "users": {
       if (!isAdmin) return json({ error: "Admins only." }, 403);
-      const users = (await listAll(st, "users/")).map((u) => ({ name: u.name, createdAt: u.createdAt }));
+      const users = (await listAll(st, "users/"))
+        .map((u) => ({ name: u.name, code: u.code || null, createdAt: u.createdAt, updatedAt: u.updatedAt || u.createdAt }))
+        .sort((a, c) => a.name.localeCompare(c.name));
       return json({ users });
     }
 
@@ -120,11 +151,53 @@ async function handler(req) {
       if (!isAdmin) return json({ error: "Admins only." }, 403);
       const n = str(b.newName, 60), c = str(b.newCode, 120);
       if (!n || c.length < 4) return json({ error: "Enter a name and an access code of at least 4 characters." }, 400);
-      if (n.toLowerCase() === (process.env.ADMIN_NAME || "Admin").toLowerCase())
+      if (n.toLowerCase() === adminName().toLowerCase())
         return json({ error: "That name is reserved for the admin." }, 400);
       const existed = await st.get(`users/${n.toLowerCase()}`, { type: "json" });
-      await st.setJSON(`users/${n.toLowerCase()}`, { name: n, hash: sha(c), createdAt: existed?.createdAt || Date.now() });
+      const now = Date.now();
+      await st.setJSON(`users/${n.toLowerCase()}`, { name: n, code: c, hash: sha(c), createdAt: existed?.createdAt || now, updatedAt: now });
       await writeLog(st, user.name, existed ? "USER_CODE_RESET" : "USER_ADDED", n);
+      return json({ ok: true });
+    }
+
+    case "updateUser": {
+      if (!isAdmin) return json({ error: "Admins only." }, 403);
+      const oldName = str(b.targetName, 60);
+      const newName = str(b.newName, 60) || oldName;
+      const newCode = str(b.newCode, 120);
+      const old = await st.get(`users/${oldName.toLowerCase()}`, { type: "json" });
+      if (!old) return json({ error: "User not found." }, 404);
+      if (newCode && newCode.length < 4) return json({ error: "Access code must be at least 4 characters." }, 400);
+      if (newName.toLowerCase() === adminName().toLowerCase())
+        return json({ error: "That name is reserved for the admin." }, 400);
+      const renamed = newName !== old.name;
+      const keyChanged = newName.toLowerCase() !== oldName.toLowerCase();
+      if (keyChanged && (await st.get(`users/${newName.toLowerCase()}`, { type: "json" })))
+        return json({ error: `A user named ${newName} already exists.` }, 400);
+
+      const codeChanged = !!newCode && newCode !== old.code;
+      const next = {
+        name: newName,
+        code: newCode || old.code || "",
+        hash: newCode ? sha(newCode) : old.hash,
+        createdAt: old.createdAt,
+        updatedAt: Date.now(),
+      };
+      await st.setJSON(`users/${newName.toLowerCase()}`, next);
+      if (keyChanged) await st.delete(`users/${oldName.toLowerCase()}`);
+
+      // Keep project team lists in step with a rename.
+      if (renamed) {
+        const { blobs } = await st.list({ prefix: "projects/" });
+        for (const bl of blobs) {
+          const pr = await st.get(bl.key, { type: "json" });
+          if (!pr?.members?.some((m) => m.toLowerCase() === old.name.toLowerCase())) continue;
+          pr.members = pr.members.map((m) => (m.toLowerCase() === old.name.toLowerCase() ? newName : m));
+          await st.setJSON(bl.key, pr);
+        }
+      }
+      const what = [renamed && `renamed ${old.name} → ${newName}`, codeChanged && "access code changed"].filter(Boolean);
+      await writeLog(st, user.name, "USER_UPDATED", `${newName}: ${what.join(", ") || "no changes"}`);
       return json({ ok: true });
     }
 

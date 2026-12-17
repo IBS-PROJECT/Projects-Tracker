@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Launchpad · Project Tracker</title>
+<title>IBS PROJECTS · Project Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -76,11 +76,31 @@ tr:last-child td{border-bottom:0}
 .empty{text-align:center;padding:48px 20px;color:var(--mut)}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fgrid .full{grid-column:1/-1}
 .modal{position:fixed;inset:0;background:#0f1535aa;backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px;z-index:50;overflow:auto}
-.dlg{background:#fff;border-radius:22px;padding:28px;width:min(720px,100%);max-height:94vh;overflow:auto;display:grid;gap:18px}
+.dlg{background:#fff;border-radius:22px;padding:28px;width:min(820px,100%);max-height:94vh;overflow:auto;display:grid;gap:18px}
 .dlg h3{font-size:1.35rem}
 .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:#fff;padding:14px 20px;border-radius:14px;font-weight:600;z-index:99;box-shadow:0 10px 30px #0004}
 .pw{font-family:ui-monospace,monospace;background:#f2f4fb;padding:2px 8px;border-radius:6px}
+/* stages */
+.stages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.stg{display:grid;gap:5px;min-width:0}
+.stg i{height:7px;border-radius:99px;background:#e9ecf8}
+.stg span{font-size:.68rem;font-weight:700;color:#9aa0bf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stg.active i{background:linear-gradient(90deg,var(--blue),var(--cyan))}.stg.active span{color:var(--blue)}
+.stg.done i{background:linear-gradient(90deg,#17b26a,#5ddc9a)}.stg.done span{color:#0d7a48}
+.b-stage{background:#e6f6fb;color:#0b7c99}
+.stgedit{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.sbox{border:1.5px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;background:#fafbff}
+.sbox.active{border-color:var(--blue);background:#f2f7ff}.sbox.done{border-color:#9be3bf;background:#f1fbf6}
+.sbox b{font-size:.85rem;display:flex;gap:8px;align-items:center}
+.sbox b em{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#e9ecf8;font-size:.72rem}
+.sbox.active b em{background:var(--blue);color:#fff}.sbox.done b em{background:var(--green);color:#fff}
+.sbox select{padding:7px 6px;font-size:.8rem;border-radius:9px}
+.sbox small{color:var(--mut);font-size:.7rem;font-weight:500;min-height:1em}
+.flabel{font-weight:600;font-size:.85rem;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.codecell{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.note{background:#f7f8fd;border:1px solid var(--line);border-radius:12px;padding:12px 16px;color:var(--mut);font-size:.85rem;margin-bottom:16px}
+.inrow{display:flex;gap:8px}.inrow input{flex:1}
 @media(max-width:900px){#login{grid-template-columns:1fr}.hero{padding:40px 28px}#app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}aside .brand{padding:0 10px 0 0}.me{margin:0;width:100%}main{padding:20px}.fgrid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -89,7 +109,7 @@ tr:last-child td{border-bottom:0}
 
 <section id="login">
   <div class="hero">
-    <div class="brand"><div class="logo">L</div>Launchpad</div>
+    <div class="brand"><div class="logo">L</div>IBS PROJECTS</div>
     <h1>Every project, one live view.</h1>
     <p>Track automations from kickoff to go-live. See who is working on what, how far along it is, and where it is hosted.</p>
     <div class="pills"><span>Live progress</span><span>Team workspace</span><span>Full activity log</span></div>
@@ -109,7 +129,7 @@ tr:last-child td{border-bottom:0}
 
 <div id="app" class="hidden">
   <aside>
-    <div class="brand"><div class="logo">L</div>Launchpad</div>
+    <div class="brand"><div class="logo">L</div>IBS PROJECTS</div>
     <button class="nav on" data-v="dash">Dashboard</button>
     <button class="nav" data-v="projects">Project details</button>
     <button class="nav admin" data-v="users">Team access</button>
@@ -130,6 +150,18 @@ const col=n=>COLORS[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%COLORS.length];
 const fmt=d=>d?new Date(d+"T00:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"Not set";
 const today=()=>new Date().toISOString().slice(0,10);
 const late=p=>p.progress<100&&p.end&&p.end<today();
+const STAGES=["Planning","Developing","Automation","Testing","Deployment"];
+const SLABEL={todo:"Not started",active:"In progress",done:"Done"};
+const stagesOf=p=>STAGES.map(s=>({name:s,status:"todo",...(p.stages?.[s]||{})}));
+function curStage(p){
+  const st=stagesOf(p);
+  if(st.every(s=>s.status==="done"))return "All stages done";
+  const a=st.filter(s=>s.status==="active").pop();
+  return "Stage: "+(a||st.find(s=>s.status!=="done")).name;
+}
+const stageBar=p=>`<div class="stages" aria-label="Project stages">${stagesOf(p).map(s=>`<div class="stg ${s.status}" title="${s.name}: ${SLABEL[s.status]}"><i></i><span>${s.name}</span></div>`).join("")}</div>`;
+let users_=[];
+function genCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789",r=crypto.getRandomValues(new Uint32Array(8));return [...r].map(x=>a[x%a.length]).join("")}
 
 async function api(action,extra={}){
   const r=await fetch("/api",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,name:me?.name||$("#ln").value,code:code||$("#lc").value,...extra})});
@@ -169,9 +201,10 @@ function pcard(p){
   <div class="row"><span class="badge ${p.type==="Client Automation"?"b-cli":"b-int"}">${esc(p.type)}</span>${done?'<span class="badge b-ok">Completed</span>':late(p)?'<span class="badge b-late">Past end date</span>':'<span class="badge b-prog">In progress</span>'}</div>
   <div><h4>${esc(p.name)}</h4><div class="cl">Client: ${esc(p.client)}</div></div>
   <div><div class="row"><span>Progress</span><b style="color:var(--ink)">${p.progress}%</b></div><div class="bar ${done?"ok":""}"><i style="width:${p.progress}%"></i></div></div>
+  <div><div class="row" style="margin-bottom:8px"><span>Stages</span><span class="badge b-stage">${esc(curStage(p))}</span></div>${stageBar(p)}</div>
   <div class="row"><span>${fmt(p.start)} → ${fmt(p.end)}</span></div>
   <div><div class="row" style="margin-bottom:6px"><span>Working on it</span></div>${avatars(p.members)}</div>
-  <button class="btn ghost sm" onclick="openForm('${p.id}')">Open and update</button></div>`;
+  <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ghost sm" onclick="openForm('${p.id}')">Open and update</button>${stagesOf(p).every(s=>s.status==="done")?"":`<button class="btn sm" onclick="advance('${p.id}')">Move to next stage</button>`}</div></div>`;
 }
 function dash(){
   const act=projects.filter(p=>p.progress<100),dn=projects.filter(p=>p.progress>=100);
@@ -186,8 +219,8 @@ function list(){
   const rows=projects.filter(p=>(ft==="all"||p.type===ft)&&(p.name+p.client+p.members.join(" ")).toLowerCase().includes(q.toLowerCase()));
   $("#main").innerHTML=`<div class="top"><div><h2>Project details</h2><p>The shared project database. Open any project to update it.</p></div><button class="btn" onclick="openForm()">New project</button></div>
   <div class="tools"><input id="sq" placeholder="Search project, client or person" value="${esc(q)}"><select id="sf"><option value="all">All types</option><option ${ft==="Internal Automation"?"selected":""}>Internal Automation</option><option ${ft==="Client Automation"?"selected":""}>Client Automation</option></select></div>
-  <div class="panel"><table><thead><tr><th>Project</th><th>Client</th><th>Type</th><th>Team</th><th>Dates</th><th>Progress</th><th>Last update</th><th></th></tr></thead><tbody>
-  ${rows.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.client)}</td><td><span class="badge ${p.type==="Client Automation"?"b-cli":"b-int"}">${esc(p.type)}</span></td><td>${esc(p.members.join(", "))}</td><td>${fmt(p.start)}<br><small>to ${fmt(p.end)}</small></td><td style="min-width:130px"><b>${p.progress}%</b><div class="bar ${p.progress>=100?"ok":""}"><i style="width:${p.progress}%"></i></div></td><td><small>${esc(p.updatedBy)}<br>${new Date(p.updatedAt).toLocaleDateString()}</small></td><td style="white-space:nowrap"><button class="btn ghost sm" onclick="openForm('${p.id}')">Open</button> ${me.role==="admin"?`<button class="btn danger sm" onclick="del('${p.id}')">Delete</button>`:""}</td></tr>`).join("")||`<tr><td colspan="8" class="empty">No projects match.</td></tr>`}
+  <div class="panel"><table><thead><tr><th>Project</th><th>Client</th><th>Type</th><th>Team</th><th>Dates</th><th>Stage</th><th>Progress</th><th>Last update</th><th></th></tr></thead><tbody>
+  ${rows.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.client)}</td><td><span class="badge ${p.type==="Client Automation"?"b-cli":"b-int"}">${esc(p.type)}</span></td><td>${esc(p.members.join(", "))}</td><td>${fmt(p.start)}<br><small>to ${fmt(p.end)}</small></td><td style="min-width:200px"><small><b>${esc(curStage(p).replace("Stage: ",""))}</b></small><div style="margin-top:6px">${stageBar(p)}</div></td><td style="min-width:130px"><b>${p.progress}%</b><div class="bar ${p.progress>=100?"ok":""}"><i style="width:${p.progress}%"></i></div></td><td><small>${esc(p.updatedBy)}<br>${new Date(p.updatedAt).toLocaleDateString()}</small></td><td style="white-space:nowrap"><button class="btn ghost sm" onclick="openForm('${p.id}')">Open</button> ${me.role==="admin"?`<button class="btn danger sm" onclick="del('${p.id}')">Delete</button>`:""}</td></tr>`).join("")||`<tr><td colspan="9" class="empty">No projects match.</td></tr>`}
   </tbody></table></div>`;
   $("#sq").oninput=e=>{q=e.target.value;list();$("#sq").focus();$("#sq").setSelectionRange(q.length,q.length)};
   $("#sf").onchange=e=>{ft=e.target.value;list()};
@@ -202,7 +235,11 @@ function openForm(id){
   <label>Automation type<select name="type"><option ${p.type==="Internal Automation"?"selected":""}>Internal Automation</option><option ${p.type==="Client Automation"?"selected":""}>Client Automation</option></select></label>
   <label>Project start date<input type="date" name="start" value="${esc(p.start)}" required></label>
   <label>Tentative end date<input type="date" name="end" value="${esc(p.end)}" required></label>
-  <label class="full">Progress: <span id="pv">${p.progress}</span>%<input type="range" name="progress" min="0" max="100" step="5" value="${p.progress}" oninput="pv.textContent=this.value"></label>
+  <div class="full"><div class="flabel"><span>Project stages</span><small style="color:var(--mut);font-weight:500">Update each stage as the work moves forward</small></div>
+  <div class="stgedit">${stagesOf(p).map((s,i)=>`<div class="sbox ${s.status}"><b><em>${s.status==="done"?"✓":i+1}</em>${s.name}</b>
+    <select name="stage_${s.name}" aria-label="${s.name} status" onchange="this.closest('.sbox').className='sbox '+this.value">${Object.entries(SLABEL).map(([v,l])=>`<option value="${v}" ${s.status===v?"selected":""}>${l}</option>`).join("")}</select>
+    <small>${s.on&&s.status!=="todo"?`${s.status==="done"?"Done":"Started"} ${fmt(s.on)}${s.by?" by "+esc(s.by):""}`:""}</small></div>`).join("")}</div></div>
+  <label class="full"><span>Progress: <span id="pv">${p.progress}</span>%</span><input type="range" name="progress" min="0" max="100" step="5" value="${p.progress}" oninput="pv.textContent=this.value"></label>
   <label>Project online date<input type="date" name="onlineDate" value="${esc(p.onlineDate)}"></label>
   <label>Hosting link<input name="link" placeholder="https://" value="${esc(p.link)}"></label>
   <label class="full">Project admin credentials${me.role==="admin"?"":" (only the admin can view these)"}<textarea name="credentials" rows="2" placeholder="${me.role==="admin"?"Admin username and password for the live project":(p.hasCredentials?"Credentials are saved and hidden. Type here only to replace them.":"Type the admin username and password. Only the admin can view them after saving.")}">${esc(p.credentials)}</textarea></label>
@@ -216,24 +253,53 @@ function openForm(id){
   $("#pf").onsubmit=async e=>{
     e.preventDefault();
     const o=Object.fromEntries(new FormData(e.target));if(id)o.id=id;
+    o.stages={};STAGES.forEach(s=>{o.stages[s]=o["stage_"+s];delete o["stage_"+s]});
     try{await api("save",{project:o});closeM();await load();render();toast("Project saved")}catch(x){$("#pe").textContent=x.message}
   };
 }
 function closeM(){$("#modal").classList.add("hidden")}
+async function advance(id){
+  const p=projects.find(x=>x.id===id);if(!p)return;
+  const st={};stagesOf(p).forEach(s=>st[s.name]=s.status);
+  const i=STAGES.findIndex(s=>st[s]!=="done");if(i<0)return;
+  let msg;
+  if(st[STAGES[i]]==="active"){st[STAGES[i]]="done";if(STAGES[i+1]){st[STAGES[i+1]]="active";msg=`${STAGES[i]} done. ${STAGES[i+1]} started.`}else msg=`${STAGES[i]} done. All stages complete.`}
+  else{st[STAGES[i]]="active";msg=`${STAGES[i]} started.`}
+  const o={...p,members:(p.members||[]).join(", "),stages:st};
+  try{await api("save",{project:o});await load();render();toast(msg)}catch(x){toast(x.message)}
+}
 async function del(id){
   const p=projects.find(x=>x.id===id);
   if(!confirm(`Delete "${p.name}" permanently?`))return;
   try{await api("delete",{id});await load();render();toast("Project deleted")}catch(x){toast(x.message)}
 }
 async function users(){
-  $("#main").innerHTML=`<div class="top"><div><h2>Team access</h2><p>Add people with a name and access code. Adding an existing name resets their code.</p></div></div>
-  <form class="panel" id="uf" style="padding:22px;display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:20px"><label style="flex:1;min-width:180px">Name<input id="un" required></label><label style="flex:1;min-width:180px">Access code<input id="uc" required minlength="4"></label><button class="btn">Add user</button></form>
+  $("#main").innerHTML=`<div class="top"><div><h2>Team access</h2><p>Add people, view their access codes, and edit or reset them.</p></div></div>
+  <div class="note">Your own admin login is set in Netlify environment variables (ADMIN_NAME and ADMIN_CODE) and is changed there.</div>
+  <form class="panel" id="uf" style="padding:22px;display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:20px"><label style="flex:1;min-width:180px">Name<input id="un" required></label><label style="flex:1;min-width:220px">Access code<span class="inrow"><input id="uc" required minlength="4"><button type="button" class="btn ghost sm" onclick="$('#uc').value=genCode()">Generate</button></span></label><button class="btn">Add user</button></form>
   <div class="panel" id="ul"><div class="empty">Loading…</div></div>`;
   $("#uf").onsubmit=async e=>{e.preventDefault();try{await api("addUser",{newName:$("#un").value,newCode:$("#uc").value});toast("User saved");users()}catch(x){toast(x.message)}};
-  try{const d=(await api("users")).users;
-    $("#ul").innerHTML=d.length?`<table><thead><tr><th>Name</th><th>Added</th><th></th></tr></thead><tbody>${d.map(u=>`<tr><td><span class="av"><u style="background:${col(u.name)}">${esc(u.name[0].toUpperCase())}</u>${esc(u.name)}</span></td><td>${new Date(u.createdAt).toLocaleDateString()}</td><td><button class="btn danger sm" onclick="rmUser('${esc(u.name).replace(/'/g,"\\'")}')">Remove</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No team members yet. Add the first one above.</div>`}catch(x){toast(x.message)}
+  try{users_=(await api("users")).users;
+    $("#ul").innerHTML=users_.length?`<table><thead><tr><th>Name</th><th>Access code</th><th>Added</th><th>Last changed</th><th></th></tr></thead><tbody>${users_.map((u,i)=>`<tr><td><span class="av"><u style="background:${col(u.name)}">${esc(u.name[0].toUpperCase())}</u>${esc(u.name)}</span></td>
+    <td>${u.code?`<div class="codecell"><span class="pw" data-i="${i}">••••••••</span><button class="btn ghost sm" onclick="showCode(this,${i})">Show</button><button class="btn ghost sm" onclick="copyCode(${i})">Copy</button></div>`:`<small style="color:var(--mut)">Saved before codes were viewable.<br>Click Edit to set a new one.</small>`}</td>
+    <td>${new Date(u.createdAt).toLocaleDateString()}</td><td>${new Date(u.updatedAt).toLocaleDateString()}</td>
+    <td style="white-space:nowrap"><button class="btn ghost sm" onclick="editUser(${i})">Edit</button> <button class="btn danger sm" onclick="rmUser(${i})">Remove</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No team members yet. Add the first one above.</div>`}catch(x){toast(x.message)}
 }
-async function rmUser(n){if(!confirm(`Remove ${n}?`))return;try{await api("removeUser",{targetName:n});users()}catch(x){toast(x.message)}}
+function showCode(b,i){const s=document.querySelector(`.pw[data-i="${i}"]`),on=b.textContent==="Show";s.textContent=on?users_[i].code:"••••••••";b.textContent=on?"Hide":"Show"}
+async function copyCode(i){try{await navigator.clipboard.writeText(users_[i].code);toast("Code copied")}catch{toast("Copy failed. Use Show and copy it by hand.")}}
+function editUser(i){
+  const u=users_[i];
+  $("#modal").innerHTML=`<form class="dlg" id="ef" style="width:min(480px,100%)"><h3>Edit ${esc(u.name)}</h3>
+  <label>Name<input id="en" value="${esc(u.name)}" required></label>
+  <label>Access code<span class="inrow"><input id="ec" value="${esc(u.code||"")}" minlength="4" placeholder="${u.code?"":"Enter a new code"}" ${u.code?"":"required"}><button type="button" class="btn ghost sm" onclick="$('#ec').value=genCode()">Generate</button></span></label>
+  <small style="color:var(--mut)">Changing the name or code logs this person out. Share the new details with them. A renamed person keeps their place on project teams.</small>
+  <div class="err" id="ee"></div>
+  <div class="acts"><button type="button" class="btn ghost" onclick="closeM()">Cancel</button><button class="btn">Save changes</button></div></form>`;
+  $("#modal").classList.remove("hidden");
+  $("#ef").onsubmit=async e=>{e.preventDefault();
+    try{await api("updateUser",{targetName:u.name,newName:$("#en").value,newCode:$("#ec").value});closeM();toast("User updated");await load();users()}catch(x){$("#ee").textContent=x.message}};
+}
+async function rmUser(i){const n=users_[i].name;if(!confirm(`Remove ${n}? They will no longer be able to log in.`))return;try{await api("removeUser",{targetName:n});toast("User removed");users()}catch(x){toast(x.message)}}
 async function logs(){
   $("#main").innerHTML=`<div class="top"><div><h2>Activity log</h2><p>Every login, project change and access change, newest first.</p></div><button class="btn ghost" onclick="logs()">Refresh</button></div><div class="panel" id="ll"><div class="empty">Loading…</div></div>`;
   try{const d=(await api("logs")).logs;
